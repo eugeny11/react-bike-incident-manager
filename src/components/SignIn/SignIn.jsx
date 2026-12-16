@@ -1,52 +1,138 @@
-import React, {useContext} from 'react'
-import axios from 'axios'
-import store from '../../data/store'
-import { Link } from 'react-router-dom'
-import './SignIn.css'
+import { useEffect, useState } from 'react';
 
-export const SignIn = ({active, setActive}) => {
-    const {
-        onSubmit,
-        data, setData,
-        email, setEmail,
-        error, setError, 
-        password, setPassword
-    } = useContext(store)
+import { Navigate } from 'react-router-dom';
 
-    const activateSignIn = () => {
-        setActive(false)
-    }
+import { useApp } from '../../data/AppContext';
 
-    const stop = (e) => {
-        e.stopPropagation()
-    }
+export function SignIn() {
 
-    const changeEmail = (e) => {
-        setEmail(e.target.value)
-    }
+    const { user, login, listDemoAccounts } = useApp();
 
-    const changePass = (e) => {
-        setPassword(e.target.value)
-    }
+    const [accounts, setAccounts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [pendingId, setPendingId] = useState(null);
+    const [error, setError] = useState('');
 
-    return(
-        <div className={
-            active ? 'signIn_window activate' : 'signIn_window'
+    useEffect(() => {
+
+        let cancelled = false;
+
+        async function loadAccounts() {
+
+            try {
+
+                const result = await listDemoAccounts();
+
+                if (!cancelled) {
+                    setAccounts(result);
+                }
+
+            } catch (error) {
+
+                if (!cancelled) {
+                    setError(error.message);
+                }
+
+            } finally {
+
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
         }
-        onClick={activateSignIn}
-        >
-            <form className='signIn'
-            onSubmit={onSubmit}
-            onClick={stop}>
-            <Link to='/signUp' onClick={activateSignIn} 
-            className='auth'>Registration</Link>
-            <input type="text" value={email} onChange={changeEmail}
-            placeholder='Email' />
-            <input type="password" value={password} onChange={changePass}
-            placeholder='Password' />
-            {error && <p className='alarm'>Error</p>}
-            <button type='submit' className='signIn_button'>Sign In</button>
-            </form>
-        </div>
-    )
+
+        loadAccounts();
+
+        return () => {
+            cancelled = true;
+        };
+
+    }, [listDemoAccounts]);
+
+    async function handleLogin(accountId) {
+
+        setPendingId(accountId);
+        setError('');
+
+        try {
+
+            await login(accountId);
+
+        } catch (error) {
+
+            setError(error.message);
+
+        } finally {
+
+            setPendingId(null);
+        }
+    }
+
+    if (user) {
+        return <Navigate to="/bikes" replace />;
+    }
+
+    return (
+        <section className="panel signin-panel">
+
+            <h1>Demo sign in</h1>
+
+            <p className="muted-text">
+                Select an approved demonstration account
+                to explore employee or administrator functionality.
+            </p>
+
+            {loading && <p>Loading accounts...</p>}
+
+            {error && (
+                <div className="message message-error" role="alert">
+                    {error}
+                </div>
+            )}
+
+            <div className="account-list">
+
+                {accounts.map(account => (
+
+                    <button
+
+                        key={account.id}
+                        type="button"
+                        className="account-card"
+                        disabled={pendingId !== null}
+
+                        onClick={() => handleLogin(account.id)}
+                    >
+
+                        <strong>
+                            {account.firstName} {account.lastName}
+                        </strong>
+
+                        <span>
+                            {account.role === 'admin'
+                                ? 'Administrator'
+                                : 'Officer'}
+                        </span>
+
+                        <span className="account-action">
+
+                            {pendingId === account.id
+                                ? 'Signing in...'
+                                : 'Continue'}
+
+                        </span>
+
+                    </button>
+
+                ))}
+
+            </div>
+
+            <p className="muted-text">
+                This is a portfolio demonstration.
+                No real authentication or passwords are required.
+            </p>
+
+        </section>
+    );
 }

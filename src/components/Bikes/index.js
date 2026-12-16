@@ -1,1 +1,0 @@
-export {Bikes} from './Bikes'

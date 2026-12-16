@@ -1,1 +1,0 @@
-export {DetailOfficer} from './DetailOfficer'

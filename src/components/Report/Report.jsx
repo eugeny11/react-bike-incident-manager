@@ -1,150 +1,303 @@
-import React, {useState, useContext} from 'react'
-import axios from 'axios'
-import './Report.css'
-import store from '../../data/store'
+import { useState } from 'react';
 
-export const Report = () => {
-    
-    const {cases, setCases, login, personsInfo, email} = useContext(store)
-    const [licenseNumber, setLicenseNumber] = useState('')
-    const [type, setType] = useState('')
-    const [ownerFullName, setOwnerFullName] = useState('')
-    const [date, setDate] = useState()
-    const [description, setDescription] = useState('')
-    const [color, setColor] = useState('')
-    const [officer, setOfficer] = useState('')
+import { useApp } from '../../data/AppContext';
 
-    const approvedPersons = personsInfo.filter((person) => {
-        return person.approved === true
-    })
+import {
+    BIKE_TYPES,
+    CASE_STATUSES
+} from '../../data/demoData';
 
+const emptyForm = {
+    ownerFullName: '',
+    licenseNumber: '',
+    bikeType: '',
+    color: '',
+    location: '',
+    date: '',
+    description: '',
+    status: 'new',
+    officerId: '',
+    resolution: ''
+};
 
-    const changeName = (e) => {
-        setOwnerFullName(e.target.value)
+export function IncidentForm({
+    initialValues,
+    onSave,
+    editing = false
+}) {
+
+    const { user, officers } = useApp();
+
+    const [form, setForm] = useState({
+        ...emptyForm,
+        ...initialValues,
+        officerId: initialValues?.officerId || ''
+    });
+
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+
+    const approvedOfficers = officers.filter(
+        officer => officer.approved
+    );
+
+    function handleChange(event) {
+
+        const { name, value } = event.target;
+
+        setForm(previous => ({
+            ...previous,
+            [name]: value
+        }));
     }
 
-    const changeLicense = (e) => {
-        setLicenseNumber(e.target.value)
-    }
+    async function handleSubmit(event) {
 
-    const changeDate = (e) => {
-        setDate(e.target.value)
-    }
+        event.preventDefault();
 
-    const changeDescription = (e) => {
-        setDescription(e.target.value)
-    }
+        setPending(true);
+        setError('');
+        setSuccess('');
 
-    const changeColor = (e) => {
-        setColor(e.target.value)
-    }
+        try {
 
-    const changeType = (e) => {
-        setType(e.target.value)
-    }
+            const result = await onSave(form);
 
-    const changeOfficer = (e) => {
-        const chosenId = e.target.value
-        const chosenPerson = approvedPersons.filter((p) => p._id === chosenId)[0]
-        setOfficer(chosenPerson._id)
-        console.log(chosenPerson._id)
-    }
+            if (editing) {
 
-    const onReport = (e) => {
-        e.preventDefault()
+                setSuccess('Changes saved successfully.');
 
-        if (!ownerFullName){
-            alert('Enter your full name!')
-        }
+            } else {
 
-        if (!type){
-            alert('Choose the type of bike!')
-        }
+                setSuccess(
+                    `Incident registered: ${result.reference}`
+                );
 
-        if (!licenseNumber){
-            alert('Enter the license number!')
-        }
-
-        const data = {licenseNumber, date, color, type,
-            ownerFullName, officer, description, clientId:'b0934244-c0ea-46d3-9f3b-5f155788ea1b' }
-    
-            axios.post('https://sf-final-project.herokuapp.com/api/public/report',data).then(res=>{
-                setCases(res.data)
-                setLicenseNumber('')
-                setOwnerFullName('')
-                setColor('')
-                setType('')
-                setDate('')
-                setDescription('')
-                alert('Report sent')
-            }).catch(err => {
-                console.log(err)
-              });
-    }
-
-    const onSubmit = (e) => {
-        e.preventDefault()
-
-        if (!ownerFullName){
-            alert('Enter full name of owner!')
-        }
-
-        if (!type){
-            alert('Choose the type of bike!')
-        }
-
-        if (!licenseNumber){
-            alert('Enter the license number!')
-        }
-
-        const data = {licenseNumber, date, color, type,
-        ownerFullName, officer, description }
-
-        axios.post('https://sf-final-project.herokuapp.com/api/cases/',data,{
-            headers:{
-                Authorization: 'Bearer '+localStorage.getItem('token')
+                setForm({ ...emptyForm });
             }
-        }).then(res=>{
-            
-            setCases(res.data)
-            setLicenseNumber('')
-            setOwnerFullName('')
-            setColor('')
-            setType('')
-            setDate('')
-            setDescription('')
-            alert('Report sent')
-        }).catch(err => {
-            console.log(err)
-          });
+
+        } catch (error) {
+
+            setError(error.message);
+
+        } finally {
+
+            setPending(false);
+        }
     }
 
-   
+    return (
+        <form onSubmit={handleSubmit}>
 
-    return(
-        <>
-        <h1 className="report_title">Report us</h1>
-        <form onSubmit={onSubmit} className="report">
-        <input type="text" onChange={changeName} value={ownerFullName} placeholder='Owner fullname'/>
-        <input type="text" onChange={changeLicense} value={licenseNumber} placeholder='License number'/>
-        <input type="date" onChange={changeDate} value={date} placeholder='Date'/>
-        <input type="text" onChange={changeDescription} value={description} placeholder='Description'/>
-        <input type="text" onChange={changeColor} value={color} placeholder='Color'/>
-        {login && <select onChange={changeOfficer} defaultValue={'default'}>
-                    <option value="default">Officer for case:</option>
-                    {approvedPersons.map((person, index) => (
-                        <option value={person._id} key={index}>{person.firstName} {person.lastName}</option>
-                    ))}
-                </select>}
-        <label  className="type">Type of bike</label>
-                <select defaultValue={'default'}  onChange={changeType}>
-                    <option value="default">Choose type of bike:</option>
-                    <option value="general">General</option>
-                    <option value="sport">Sport</option>
-                </select>
+            <fieldset
+                className="form-fieldset"
+                disabled={pending}
+            >
 
-        {login ? <button type='submit' className='signUp_button'>Send</button> : <button onClick={onReport} className='signUp_button'>Send</button>}
+                <div className="form-grid">
+
+                    <label>
+                        Owner full name
+
+                        <input
+                            name="ownerFullName"
+                            value={form.ownerFullName}
+                            onChange={handleChange}
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Bicycle number
+
+                        <input
+                            name="licenseNumber"
+                            value={form.licenseNumber}
+                            onChange={handleChange}
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Bicycle type
+
+                        <select
+                            name="bikeType"
+                            value={form.bikeType}
+                            onChange={handleChange}
+                            required
+                        >
+                            <option value="">Select type</option>
+
+                            {Object.entries(BIKE_TYPES).map(
+                                ([value, label]) => (
+                                    <option key={value} value={value}>
+                                        {label}
+                                    </option>
+                                )
+                            )}
+                        </select>
+                    </label>
+
+                    <label>
+                        Color
+
+                        <input
+                            name="color"
+                            value={form.color}
+                            onChange={handleChange}
+                        />
+                    </label>
+
+                    <label>
+                        Incident date
+
+                        <input
+                            type="date"
+                            name="date"
+                            value={form.date}
+                            onChange={handleChange}
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Location
+
+                        <input
+                            name="location"
+                            value={form.location}
+                            onChange={handleChange}
+                        />
+                    </label>
+
+                    <label className="full-width">
+                        Description
+
+                        <textarea
+                            name="description"
+                            value={form.description}
+                            onChange={handleChange}
+                            rows="4"
+                        />
+                    </label>
+
+                    {user && (
+
+                        <label>
+                            Responsible employee
+
+                            <select
+                                name="officerId"
+                                value={form.officerId}
+                                onChange={handleChange}
+                            >
+                                <option value="">Unassigned</option>
+
+                                {approvedOfficers.map(officer => (
+
+                                    <option
+                                        key={officer.id}
+                                        value={officer.id}
+                                    >
+                                        {officer.firstName} {officer.lastName}
+                                    </option>
+
+                                ))}
+
+                            </select>
+                        </label>
+
+                    )}
+
+                    {editing && (
+
+                        <label>
+                            Status
+
+                            <select
+                                name="status"
+                                value={form.status}
+                                onChange={handleChange}
+                            >
+                                {Object.entries(CASE_STATUSES).map(
+                                    ([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+
+                        </label>
+
+                    )}
+
+                    {editing && form.status === 'completed' && (
+
+                        <label className="full-width">
+                            Final resolution
+
+                            <textarea
+                                name="resolution"
+                                value={form.resolution}
+                                onChange={handleChange}
+                                rows="4"
+                                required
+                            />
+
+                        </label>
+
+                    )}
+
+                </div>
+
+                <button
+                    type="submit"
+                    className="button button-primary"
+                >
+                    {pending
+                        ? 'Saving...'
+                        : editing
+                            ? 'Save changes'
+                            : 'Submit report'}
+                </button>
+
+            </fieldset>
+
+            {error && (
+                <div className="message message-error" role="alert">
+                    {error}
+                </div>
+            )}
+
+            {success && (
+                <div className="message message-success" role="status">
+                    {success}
+                </div>
+            )}
+
         </form>
-        </>
-    )
+    );
+}
+
+export function Report() {
+
+    const { createCase } = useApp();
+
+    return (
+        <section className="panel form-panel">
+
+            <h1>Report an incident</h1>
+
+            <p className="muted-text">
+                Enter fictional bicycle information.
+                This demonstration does not submit real theft reports.
+            </p>
+
+            <IncidentForm onSave={createCase} />
+
+        </section>
+    );
 }

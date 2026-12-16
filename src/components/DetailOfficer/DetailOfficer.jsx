@@ -1,80 +1,85 @@
-import React, {useState} from 'react'
-import { useLocation } from 'react-router-dom'
-import './DetailOfficer.css'
-import axios from 'axios'
+import { Link, useParams } from 'react-router-dom';
 
-export const DetailOfficer = (props) => {
-   
-    const location = useLocation()
-    const [submit, setSubmit] = useState(false)
-    const [person, setPerson] = useState(location.state)
-    const [approved, setApproved] = useState(person.approved)
-    const email = person.email
-    const [password, setPassword] = useState(person.password)
-    const [firstName, setFirstName] = useState(person.firstName)
-    const [lastName, setLastName] = useState(person.lastName)
+import { useApp } from '../../data/AppContext';
 
-    const changeFirstName = (e) => {
-        setFirstName(e.target.value)
+import { OfficerForm } from '../Officers/Officers';
+
+export function DetailOfficer() {
+
+    const { itemId } = useParams();
+
+    const { officers, cases, saveOfficer } = useApp();
+
+    const officer = officers.find(
+        item => item.id === itemId
+    );
+
+    if (!officer) {
+
+        return (
+            <section className="panel">
+
+                <h1>Employee not found</h1>
+
+                <Link to="/officers">
+                    Return to employee management
+                </Link>
+
+            </section>
+        );
     }
 
-    const changeLastName = (e) => {
-        setLastName(e.target.value)
-    }
+    const assignedCases = cases.filter(
+        item => item.officerId === officer.id
+    );
 
-    const changePassword = (e) => {
-        setPassword(e.target.value)
-    }
+    return (
+        <section className="panel form-panel">
 
-   const onApproved = () => {
-    if (approved === false){
-        setApproved(true)
-        alert('Officer was approved')
-    } 
-   }
+            <div className="section-heading">
 
-   const disApproved = () => {
-    if (approved === true){
-        setApproved(false)
-        alert('Officer is not approved')
-    }
-   }
+                <div>
 
-    const onSubmit = async (e) => {
-        e.preventDefault()
-        setSubmit(true)
+                    <h1>
+                        {officer.firstName} {officer.lastName}
+                    </h1>
 
-        const data = {
-            firstName, lastName, approved
-        }
+                    <p className="muted-text">
+                        {officer.role === 'admin'
+                            ? 'Administrator'
+                            : 'Officer'}
+                    </p>
 
-        axios.put(`https://sf-final-project.herokuapp.com/api/officers/${person._id}`,data,{
-            headers:{
-                Authorization: 'Bearer '+localStorage.getItem('token')
-            }
-            
-        }).then(res => {
-            setPerson(res.data)
-        }).catch(err => {
-            console.log(err)
-        })
-    }
+                </div>
 
-    return(
-        <>
-            <h1 className='detail_title'>Detail officer page</h1>
-            <form className='detail_form' onSubmit={onSubmit}>
-            <input type="text" onChange={changeFirstName} value={firstName} placeholder='Edit first name' />
-            <input type="text" onChange={changeLastName} value={lastName} placeholder='Edit last name'/>
-            <input type="password" onChange={changePassword} placeholder='Change password'/>
-            {submit && <p className='report_sent'>Changes saved</p>}
-            <button type='Submit' className='button save_changes'>Save changes</button>
-            </form>
-            <div className="approve_block">
-                <button className='approve' onClick={onApproved}>Approve</button>
-                <button className='unapprove' onClick={disApproved}>Disapprove</button>
+                <Link
+                    to="/officers"
+                    className="button button-secondary"
+                >
+                    Back to employees
+                </Link>
+
             </div>
-            
-        </>
-    )
+
+            <div className="record-meta">
+
+                <span>
+                    Assigned incidents: {assignedCases.length}
+                </span>
+
+                <span>
+                    Status: {officer.approved ? 'Approved' : 'Pending'}
+                </span>
+
+            </div>
+
+            <OfficerForm
+                key={officer.id}
+                initialValues={officer}
+                editing
+                onSave={input => saveOfficer(input, officer.id)}
+            />
+
+        </section>
+    );
 }

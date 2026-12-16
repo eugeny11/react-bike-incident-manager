@@ -1,118 +1,157 @@
-import React, {useState, useEffect, useContext} from 'react'
-import './OfficersList.css'
-import {Link} from 'react-router-dom'
-import axios from 'axios'
-import store from '../../data/store'
+import { useState } from 'react';
 
+import { Link } from 'react-router-dom';
 
+import { useApp } from '../../data/AppContext';
 
-export const OfficersList = () => {
+export function OfficersList() {
 
-    const {personsInfo, setPersonsInfo} = useContext(store)
-    const [loading, setLoading] = useState(false)
-   
+    const { officers, deleteOfficer } = useApp();
 
-    const onApprove = (e) => {
-        e.preventDefault()
-        const personIdx = + e.target.attributes.getNamedItem('approveperson').value
-        const persons = [...personsInfo]
-        const person = {...persons[personIdx]}
+    const [pendingId, setPendingId] = useState(null);
+    const [error, setError] = useState('');
 
-        if(person.approved === false){
-           person.approved = true
-            axios.put(`https://sf-final-project.herokuapp.com/api/officers/${person._id}`,{approved: true},{
-                headers:{
-                    Authorization: 'Bearer '+localStorage.getItem('token')
-                }
-            }).then(() => loadingOfData())
+    async function handleDelete(officer) {
+
+        if (!window.confirm(
+            `Remove ${officer.firstName} ${officer.lastName}?`
+        )) {
+            return;
         }
 
-    }
+        setPendingId(officer.id);
+        setError('');
 
-   
+        try {
 
-    const onDelete = (e) => {
-        e.preventDefault()
+            await deleteOfficer(officer.id);
 
-        const itemIdx = + e.target.attributes.getNamedItem("deleteperson").value
-        const person = personsInfo[itemIdx]
-       
-        
-    axios.delete(`https://sf-final-project.herokuapp.com/api/officers/${person._id}`,{
-        headers:{
-            Authorization: 'Bearer '+localStorage.getItem('token')
+        } catch (error) {
+
+            setError(error.message);
+
+        } finally {
+
+            setPendingId(null);
         }
-    }).then(() => loadingOfData())
-    }
-
-    const loadingOfData = async ()=>{
-        setLoading(true)
-    
-    const res= await axios.get('https://sf-final-project.herokuapp.com/api/officers',{
-            headers:{
-                Authorization: 'Bearer '+localStorage.getItem('token')
-            }
-        })
-        setPersonsInfo(res.data.officers)
-      
-        setLoading(false)
-    }
-
-    useEffect(() => {
-        loadingOfData()
-       },[])
-
-    
-   const renderPersons = () => {
-    return(
-        <>
-        {loading ? (<h1>Loading</h1>): (
-            <div className='wrapper'>
-                <h1>Officers list</h1>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>First Name</th>
-                            <th>Last Name</th>
-                            <th>Email</th>
-                            <th>Approved</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {
-                           personsInfo.map((person,index) => 
-                                <tr key={person._id}>
-                                    <td>{person.firstName}</td>
-                                    <td>{person.lastName}</td>
-                                    <td>{person.email}</td>
-                                    <td>{person.approved.toString()}</td>
-                                    <td><button onClick={onApprove} approveperson={index} className='approve'>Approve</button></td>
-                                    <td><button onClick={onDelete} deleteperson={index} className='delete'>Delete</button></td>
-                                    <td><Link className='detail_link' to={`./${person._id}`} state={person}><button className="detail">Detail</button></Link></td> 
-                                </tr>
-                            )
-                        }
-                    </tbody>
-                </table>
-            </div>
-            
-        ) }
-       
-        </>
-    )
-   } 
-
-    const renderEmptyState = () => {
-        return(
-            <p>There are no officers still</p>
-        )
     }
 
     return (
-        <>
-            {personsInfo.length ? renderPersons() : renderEmptyState()}
-        </>
-        
-    )
-   
+        <section className="panel">
+
+            <div className="section-heading">
+
+                <div>
+
+                    <h1>Employee management</h1>
+
+                    <p className="muted-text">
+                        {officers.length} registered employees
+                    </p>
+
+                </div>
+
+                <Link
+                    to="/officers/new"
+                    className="button button-primary"
+                >
+                    Add employee
+                </Link>
+
+            </div>
+
+            {error && (
+                <div className="message message-error" role="alert">
+                    {error}
+                </div>
+            )}
+
+            <div className="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Approval</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {officers.map(officer => (
+
+                            <tr key={officer.id}>
+
+                                <td>
+                                    {officer.firstName} {officer.lastName}
+                                </td>
+
+                                <td>{officer.email}</td>
+
+                                <td>
+                                    {officer.role === 'admin'
+                                        ? 'Administrator'
+                                        : 'Officer'}
+                                </td>
+
+                                <td>
+
+                                    <span className={`status ${
+                                        officer.approved
+                                            ? 'status-completed'
+                                            : 'status-new'
+                                    }`}>
+                                        {officer.approved
+                                            ? 'Approved'
+                                            : 'Pending approval'}
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <div className="table-actions">
+
+                                        <Link
+                                            to={`/officers/${officer.id}`}
+                                            className="button button-secondary"
+                                        >
+                                            Edit
+                                        </Link>
+
+                                        {officer.role !== 'admin' && (
+
+                                            <button
+                                                type="button"
+                                                className="button button-danger"
+                                                disabled={pendingId !== null}
+                                                onClick={() => handleDelete(officer)}
+                                            >
+                                                {pendingId === officer.id
+                                                    ? 'Removing...'
+                                                    : 'Remove'}
+                                            </button>
+
+                                        )}
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                        ))}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+    );
 }

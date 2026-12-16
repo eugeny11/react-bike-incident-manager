@@ -1,84 +1,125 @@
-# Client Part Of App, React JS
+# Bike Theft Incident Manager
 
-## HOW TO CLONE AND RUN REACT APP
+A React-based incident management application for a fictional bicycle rental service.
 
-Open your terminal and then type. $ git clone {the url to the GitHub repo} This clones the repo.
-cd into the new folder and type. $ npm install. This installs the required dependencies.
-To run the React project. $ npm start.
+Originally developed in 2024 as an educational project and modernized in 2026 for the Nemeton Web Portals engineering portfolio.
 
-A well-known bicycle rental company in major Russian cities is experiencing problems with frequent theft of their property (bicycles). As a possible solution to the problem, the company wants to keep a record of these cases and track progress. Their own developers have already prepared the server side of the application, but you need to implement the client side.
+## Preview
 
-The client part is designed for both company employees and ordinary users. A typical user has access to only a limited part of the functionality: the main page and a page with the ability to report a new case of theft.
+![Bike Theft Incident Manager](./dashboard.png)
 
-## FUNCTIONAL REQUIREMENTS
+## Features
 
-### MAIN PAGE
+- Public bicycle incident reporting.
+- Incident management with CRUD operations.
+- Role-based navigation and route protection.
+- Employee management and approval.
+- Assignment of responsible employees.
+- Incident status tracking.
+- Required resolution for completed incidents.
+- Search and status filtering.
+- Dynamic dashboard statistics.
+- Asynchronous mock API.
+- Browser-based data persistence.
+- Responsive interface.
 
-The main page should contain a text description of the service, perhaps pictures of your choice. This page is available to all users without authorization.
+## Technology Stack
 
-![Main page](https://github.com/eugeny11/Client-Part-App-React-JS/blob/main/images/client_part_app_1.jpg)
+- React 19
+- React Router
+- Context API
+- JavaScript (ES6+)
+- React Hooks
+- Vite
+- CSS3
+- localStorage and sessionStorage APIs
 
-### AUTHORIZATION FORM
+## User Roles
 
-You can place the authorization form on the main page, in the header of the site or on a separate page - at your discretion. Authorized users must be able to sign out of their account.
+| Role | Permissions |
+| --- | --- |
+| Guest | Submit incident reports |
+| Officer | View, create and update incidents |
+| Administrator | Manage incidents, employees and employee approval |
 
-### REPORT THEFT
+## Business Rules
 
-"Report stolen" should contain a form for submitting information about a stolen bike. The form must contain the following fields:
+- Only approved employees can access the internal workspace.
+- Only approved employees can be assigned to incidents.
+- Completed incidents require a final resolution.
+- Employees with assigned incidents cannot be removed or have their approval revoked.
+- Administrator records cannot be deleted.
+- Incident identifiers and creation timestamps are preserved during updates.
 
-License number (mandatory field)
-Client's full name (mandatory field)
-Bike type (dropdown list with predefined options, required field)
-Bicycle color
-date of theft
-Additional Information
-The page must be accessible to all users without authorization. However, if an authorized employee fills out the form (for example, if the client reported the theft by phone), one more additional field is available to him: responsible employee. The field is a drop-down list with the ability to select from a list of all approved employees that are in the database.
+## Architecture
 
-### REGISTRATION PAGE
+The application separates its presentation layer, shared application state and data access logic.
 
-The registration page should contain a registration form with the following fields:
+- React components provide the user interface.
+- Context API manages the current session and shared application data.
+- React Router handles public, employee and administrative routes.
+- A mock API simulates asynchronous data operations and applies business rules.
+- Browser storage preserves demonstration records between page reloads.
 
-Email (mandatory field)
-Password (required field)
-Name
-Surname
-Client ID (required field)
-When the registration form is submitted, a new employee is created in the database. The first created employee with a specific client ID will automatically receive the approved status, the rest of the employees will need to be approved manually.
+## Project Structure
 
-### THEFT REPORTS
+```text
+src/
+├── components/
+│   ├── Header/
+│   ├── Main/
+│   ├── SignIn/
+│   ├── Report/
+│   ├── Bikes/
+│   ├── Detail/
+│   ├── Officers/
+│   ├── OfficersList/
+│   └── DetailOfficer/
+├── data/
+│   ├── AppContext.jsx
+│   ├── demoData.js
+│   └── mockApi.js
+├── App.jsx
+├── main.jsx
+└── index.css
+```
 
-This page should contain a list of all known cases of theft (hint: it could be a table). It is not necessary to display service fields, for example, clientId. It should be possible to delete a post. Clicking on one message from the list should open its detailed page.
+## Local Installation
 
-![Detailed list](https://github.com/eugeny11/Client-Part-App-React-JS/blob/main/images/client_part_app_4.jpg)
+```bash
+git clone https://github.com/eugeny11/react-bike-incident-manager.git
+cd react-bike-incident-manager
+npm ci
+npm run dev
+```
 
-### STEALTH REPORT DETAILS PAGE
+## Production Build
 
-The detail page of the message should contain all the information about the specific case of theft, with the ability to edit any field except createdAt, updatedAt and clientId. For fields that can take values ​​from the list, you need to make fields of the appropriate types.
+```bash
+npm run build
+npm run preview
+```
 
-Remember that only approved employees should appear in the list of responsible employees.
-The final comment field (resolution) should only be available when the status is "completed", and in this case it is mandatory. Those. you cannot change the status to "completed" without filling in the resolution field.
+Production files are generated in the `dist` directory.
 
-The detail page URL must contain the post id. Example: localhost:3000/cases/12345 will open the post page with id 12345.
+## Demonstration Mode
 
-###  EMPLOYEES
+Select any approved demonstration account on the sign-in page to explore its available functionality.
 
-This page should contain a list of all available employees. Service fields (id, clientId, password) do not need to be displayed. It should be possible to remove an employee. When clicking on one record from the list, the detailed page of this employee should open.
+All initial employee and incident records are fictional.
 
-![Officers](https://github.com/eugeny11/Client-Part-App-React-JS/blob/main/images/client_part_app_2.jpg)
+The application does not communicate with external services or submit real theft reports.
 
-### EMPLOYEE DETAILS PAGE
+## Limitations
 
-This page should contain detailed information on the employee with the possibility of editing. You cannot edit the email and clientId fields. It should be possible to approve/unapprove an employee (hint: you can use the checkbox field type for this).
+This is a standalone frontend demonstration, not a production incident management system.
 
-The detail page URL must contain the employee id. Example: localhost:3000/officers/12345 will open the employee page with id 12345.
+Authentication, authorization and data validation are simulated on the client side. A production implementation would require a trusted backend, server-side access enforcement and a database.
 
-![Detailed officers list](https://github.com/eugeny11/Client-Part-App-React-JS/blob/main/images/client_part_app_3.jpg)
+## Portfolio Context
 
-### INTERFACE REQUIREMENTS
+The original course project was refactored to remove its dependency on a legacy educational backend and demonstrate practical business logic, reusable components, role-based workflows and asynchronous data management.
 
-In this project, there is no ready-made layout and you need to think over the user interface yourself. All design: colors, arrangement of elements, fonts - at your discretion. The interface will be evaluated according to the following criteria:
+## Author
 
-Readability: All text should be clearly visible and readable. The font size is at least 13 pixels.
-Accessibility: All elements must be accessible for interaction. It is not allowed to overlap with other elements, "creep away" from the edge of the screen, etc.
-Clarity: the user must clearly understand what a particular interface element is responsible for: a button, a field, a drop-down list, etc.
-Responsiveness: the interface should display correctly on any screen size.
+Eugeny Yakovlev — Nemeton Web Portals

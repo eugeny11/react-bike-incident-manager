@@ -1,146 +1,228 @@
-import React, {useState, useEffect, useContext} from 'react'
-import axios from 'axios'
-import moment from 'moment'
-import { Link } from 'react-router-dom'
-import './Bikes.css'
-import store from '../../data/store'
+import { useState } from 'react';
 
-export const Bikes = () => {
-    const {cases, setCases} = useContext(store)
-    const [loading,setLoading] = useState(false)
-    const [itemStatus, setItemStatus] = useState()
-    const [resolution, setResolution] =useState('')
-   
-  const onDelete=(e)=>{
-    e.preventDefault();
-    const itemIdx = + e.target.attributes.getNamedItem("deteleitem").value
-    const item = cases[itemIdx]
-    setLoading(true)
+import { Link } from 'react-router-dom';
 
-    axios.delete(`https://sf-final-project.herokuapp.com/api/cases/${item._id}`,{
-            headers:{
-                Authorization: 'Bearer '+localStorage.getItem('token')
-            }
-        }).then(() => loadingOfData())
+import { useApp } from '../../data/AppContext';
+
+import { CASE_STATUSES } from '../../data/demoData';
+
+export function Bikes() {
+
+    const { cases, officers, isAdmin, deleteCase } = useApp();
+
+    const [search, setSearch] = useState('');
+    const [status, setStatus] = useState('all');
+    const [pendingId, setPendingId] = useState(null);
+    const [error, setError] = useState('');
+
+    const filteredCases = cases.filter(item => {
+
+        const searchValue = search.trim().toLowerCase();
+
+        const matchesSearch = [
+            item.reference,
+            item.ownerFullName,
+            item.licenseNumber,
+            item.location
+        ].some(value =>
+            String(value ?? '').toLowerCase().includes(searchValue)
+        );
+
+        const matchesStatus =
+            status === 'all' || item.status === status;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    function getOfficerName(officerId) {
+
+        const officer = officers.find(
+            item => item.id === officerId
+        );
+
+        return officer
+            ? `${officer.firstName} ${officer.lastName}`
+            : 'Unassigned';
     }
 
-    const changeResolution = (e) => {
-        setResolution(e.target.value)
-    }
-   
-    const changeStatus= (e) =>{
-        const value = e.target.value
-       
+    async function handleDelete(incident) {
 
-        const objectIdx = + e.target.selectedOptions[0].getAttribute('objectindex') ;
-        const items = [...cases]
-        
-        const item = {...items[objectIdx]}
-        item.status = value
-        items[objectIdx] = item
-        setItemStatus(value)
-    }
-    
-   
-    const onChange=(e)=>{
-        e.preventDefault()
-        
-        const itemIdx = + e.target.attributes.getNamedItem("itemindx").value
-        const item = cases[itemIdx]
-        item.resolution = resolution
-        item.status = itemStatus
-       
-        axios.put(`https://sf-final-project.herokuapp.com/api/cases/${item._id}`,item,{
-            headers:{
-                Authorization: 'Bearer '+localStorage.getItem('token')
-            }
-        }).then(() => loadingOfData)
-     
+        if (!window.confirm(`Delete ${incident.reference}?`)) {
+            return;
+        }
+
+        setPendingId(incident.id);
+        setError('');
+
+        try {
+
+            await deleteCase(incident.id);
+
+        } catch (error) {
+
+            setError(error.message);
+
+        } finally {
+
+            setPendingId(null);
+        }
     }
 
-    const loadingOfData = async ()=>{
-        setLoading(true)
-    
-    const res= await axios.get('https://sf-final-project.herokuapp.com/api/cases',{
-            headers:{
-                Authorization: 'Bearer '+localStorage.getItem('token')
-            }
-        })
-        setCases(res.data.data)
-      
-        setLoading(false)
-    }
-
-   useEffect(() => {
-    loadingOfData()
-   },[])
-
-  const renderCases = () => {
-    return(
-        
-        <>
-       
-        { loading ? (
-           <h1>Loading</h1>
-       ):
-    
-       (cases.map((item, index)=>
-       <div className="card" key={index}>
-    
-       <p className="item_field"> <span className="span">Full Owner's Name: </span>{item.ownerFullName}</p>
-       <p className="item_field">
-           <span>Status: </span>
-           <select  defaultValue={'default'} onChange={changeStatus}>
-               <option  objectindex={index} value="default">Set status for your case::</option>
-               <option  objectindex={index} value="new">New</option>
-               <option  objectindex={index} value="in_progress">In Progress</option>
-               <option objectindex={index} value="done">Finished</option>
-           </select>
-      
-           </p>
-       <p className="item_field"><span>License Number: </span>{item.licenseNumber}</p>
-       <p className="item_field"><span>Stoling data: </span>{moment(item.date).format('L')}</p>
-       <p className="item_field"><span>Color: </span>{item.color}</p>
-       <p className="item_field"><span>Type: </span>{item.type}</p>
-
-      <input disabled = {
-          itemStatus !== "done"
-      }  className="set_message" value = { resolution } placeholder='To make
-      resolution, case must be finished' onChange={changeResolution}>
-           </input>
-         
-         
-      
-      <div className="btn-container">
-       <button   deteleitem={index} onClick={onDelete} className='btn delete'>Delete</button>
-       <button  className="change"itemindx={index} type='Submit' onClick={onChange}
-       disabled={(itemStatus === 'done' && resolution.length === 0)}>Save changes</button>
-        <Link to={`./${item._id}`} state={item}><button className="detail">Detail</button></Link>
-         
-       
-    </div>
-        
-       </div>
-        )
-       )}
-
-   
-    
-
-        </>
-    )
-
-   
-  } 
-  
-  const renderEmptyState = () => {
     return (
-        <p>There are no cases still</p>
-    )
-  }
+        <section className="panel">
 
-  return( <div className='wrapper'>
-        {cases.length ? renderCases() : renderEmptyState()}
-  </div>)
+            <div className="section-heading">
 
+                <div>
+                    <h1>Incident register</h1>
+
+                    <p className="muted-text">
+                        {filteredCases.length} of {cases.length} incidents
+                    </p>
+                </div>
+
+                <Link
+                    to="/report"
+                    className="button button-primary"
+                >
+                    New incident
+                </Link>
+
+            </div>
+
+            <div className="toolbar">
+
+                <input
+                    type="search"
+                    placeholder="Search incidents..."
+                    aria-label="Search incidents"
+                    value={search}
+                    onChange={event => setSearch(event.target.value)}
+                />
+
+                <select
+                    aria-label="Filter by status"
+                    value={status}
+                    onChange={event => setStatus(event.target.value)}
+                >
+                    <option value="all">All statuses</option>
+
+                    {Object.entries(CASE_STATUSES).map(
+                        ([value, label]) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        )
+                    )}
+
+                </select>
+
+                <button
+                    type="button"
+                    className="button button-secondary"
+                    onClick={() => {
+                        setSearch('');
+                        setStatus('all');
+                    }}
+                >
+                    Reset filters
+                </button>
+
+            </div>
+
+            {error && (
+                <div className="message message-error" role="alert">
+                    {error}
+                </div>
+            )}
+
+            {filteredCases.length ? (
+
+                <div className="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Owner</th>
+                                <th>Bicycle</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Employee</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {filteredCases.map(incident => (
+
+                                <tr key={incident.id}>
+
+                                    <td>{incident.reference}</td>
+                                    <td>{incident.ownerFullName}</td>
+                                    <td>{incident.licenseNumber}</td>
+                                    <td>{incident.date}</td>
+
+                                    <td>
+                                        <span className={`status status-${incident.status}`}>
+                                            {CASE_STATUSES[incident.status]}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        {getOfficerName(incident.officerId)}
+                                    </td>
+
+                                    <td>
+
+                                        <div className="table-actions">
+
+                                            <Link
+                                                to={`/bikes/${incident.id}`}
+                                                className="button button-secondary"
+                                            >
+                                                Details
+                                            </Link>
+
+                                            {isAdmin && (
+
+                                                <button
+                                                    type="button"
+                                                    className="button button-danger"
+                                                    disabled={pendingId !== null}
+                                                    onClick={() => handleDelete(incident)}
+                                                >
+                                                    {pendingId === incident.id
+                                                        ? 'Deleting...'
+                                                        : 'Delete'}
+                                                </button>
+
+                                            )}
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            ))}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            ) : (
+
+                <div className="empty-state">
+                    No incidents found.
+                </div>
+
+            )}
+
+        </section>
+    );
 }

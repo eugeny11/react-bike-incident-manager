@@ -1,87 +1,185 @@
-import React, {useState, useContext} from 'react'
-import axios from 'axios'
-import { Link } from 'react-router-dom'
-import './Officers.css'
-import store from '../../data/store'
+import { useState } from 'react';
 
-export const Officers = () => {
-    const {personsInfo, setPersonsInfo} = useContext(store)
-    const [submit, setSubmit] = useState('')
-    const [email, setEmail] = useState('')
-    const [password, setPassword] = useState('')
-    const [firstName, setFirstName] = useState('')
-    const [lastName, setLastName] = useState('')
-    
+import { Link } from 'react-router-dom';
 
-    const changeName = (e) => {
-        setFirstName(e.target.value)
+import { useApp } from '../../data/AppContext';
+
+const emptyForm = {
+    firstName: '',
+    lastName: '',
+    email: '',
+    approved: false
+};
+
+export function OfficerForm({
+    initialValues,
+    onSave,
+    editing = false
+}) {
+
+    const [form, setForm] = useState({
+        ...emptyForm,
+        ...initialValues
+    });
+
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+
+    function handleChange(event) {
+
+        const { name, type, value, checked } = event.target;
+
+        setForm(previous => ({
+            ...previous,
+            [name]: type === 'checkbox' ? checked : value
+        }));
     }
 
-    const changeSurname = (e) => {
-        setLastName(e.target.value)
-    }
+    async function handleSubmit(event) {
 
-    const changeEmail = (e) => {
-        setEmail(e.target.value)
-    }
+        event.preventDefault();
 
-    const changePass = (e) => {
-        setPassword(e.target.value)
-    }
+        setPending(true);
+        setError('');
+        setSuccess('');
 
-    const onSubmit = (e) => {
-        e.preventDefault()
+        try {
 
-        if(!firstName){
-            alert('Enter the first name of officer!')
-        }
+            await onSave(form);
 
-        if(!lastName){
-            alert('Enter the last name of officer!')
-        }
+            setSuccess(
+                editing
+                    ? 'Employee updated successfully.'
+                    : 'Employee added successfully.'
+            );
 
-        if(!password){
-            alert('Enter the password!')
-        }
-
-        if(!email){
-            alert('Enter the email!')
-        }
-
-        const data = {
-            firstName, lastName, email, password, approved: false
-        }
-        axios.post('https://sf-final-project.herokuapp.com/api/officers',data,{
-            headers:{
-                Authorization: 'Bearer '+localStorage.getItem('token')
+            if (!editing) {
+                setForm({ ...emptyForm });
             }
-        }).then(res=>{
-            setPersonsInfo(res.data)
-            setFirstName('')
-            setPassword('')
-            setEmail('')
-            setLastName('')
-            setSubmit(true)
-        })
+
+        } catch (error) {
+
+            setError(error.message);
+
+        } finally {
+
+            setPending(false);
+        }
     }
 
-    return(
-        <div>
-            <h1 className='report_title'>Responsible officers</h1>
-            <form className='officers_form' onSubmit={onSubmit}>
-            <label>Name</label>
-            <input type="text" className='input_for_report' onChange={changeName} value={firstName}/>
-            <label>Surname</label>
-            <input type="text" className='input_for_report' onChange={changeSurname} value={lastName}/>
-            <label>Email</label>
-            <input type="text" className='input_for_report' onChange={changeEmail} value={email}/>
-            <label>Pass</label>
-            <input type="text" className='input_for_report' onChange={changePass} value={password}/>
+    return (
+        <form onSubmit={handleSubmit}>
 
-            <button type='submit' className='report_button'>Add officer</button>
-            {submit && alert('Officer was added')}
-            <Link to='/list'>Officers list</Link>
-            </form>
-        </div>
-    )
+            <fieldset
+                className="form-fieldset"
+                disabled={pending}
+            >
+
+                <div className="form-grid">
+
+                    <label>
+                        First name
+
+                        <input
+                            name="firstName"
+                            value={form.firstName}
+                            onChange={handleChange}
+                            required
+                        />
+                    </label>
+
+                    <label>
+                        Last name
+
+                        <input
+                            name="lastName"
+                            value={form.lastName}
+                            onChange={handleChange}
+                            required
+                        />
+                    </label>
+
+                    <label className="full-width">
+                        Email
+
+                        <input
+                            type="email"
+                            name="email"
+                            value={form.email}
+                            onChange={handleChange}
+                            readOnly={editing}
+                            required
+                        />
+                    </label>
+
+                    <label className="checkbox-label full-width">
+
+                        <input
+                            type="checkbox"
+                            name="approved"
+                            checked={form.approved}
+                            onChange={handleChange}
+                            disabled={form.role === 'admin'}
+                        />
+
+                        Approved employee
+
+                    </label>
+
+                </div>
+
+                <button
+                    type="submit"
+                    className="button button-primary"
+                >
+                    {pending
+                        ? 'Saving...'
+                        : editing
+                            ? 'Save changes'
+                            : 'Add employee'}
+                </button>
+
+            </fieldset>
+
+            {error && (
+                <div className="message message-error" role="alert">
+                    {error}
+                </div>
+            )}
+
+            {success && (
+                <div className="message message-success" role="status">
+                    {success}
+                </div>
+            )}
+
+        </form>
+    );
+}
+
+export function Officers() {
+
+    const { saveOfficer } = useApp();
+
+    return (
+        <section className="panel form-panel">
+
+            <div className="section-heading">
+
+                <h1>Add employee</h1>
+
+                <Link
+                    to="/officers"
+                    className="button button-secondary"
+                >
+                    Back to employees
+                </Link>
+
+            </div>
+
+            <OfficerForm onSave={saveOfficer} />
+
+        </section>
+    );
 }
