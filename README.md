@@ -4,6 +4,8 @@ A React-based incident management application for a fictional bicycle rental ser
 
 Originally developed in 2024 as an educational project and modernized in 2026 for the Nemeton Web Portals engineering portfolio.
 
+**Live Demo:** [Open Bike Theft Incident Manager](https://react-bike-incident-manager.vercel.app/)
+
 ## Preview
 
 ![Bike Theft Incident Manager](./dashboard.png)
